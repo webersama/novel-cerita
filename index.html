@@ -8,8 +8,51 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+  <style>
+*{box-sizing:border-box}
+:root{--ink:#29241f;--muted:#92877b;--paper:#f5f0e6;--accent:#9a704d;--line:#e6ded1}
+body{margin:0;background:#171411;color:#eee8df;font-family:"DM Sans",sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer}
+.topbar{height:72px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between;padding:0 34px;background:#191613}
+.brand{display:flex;align-items:center;gap:11px;color:#f4eee6;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:2px}
+.brand small{display:block;color:#948879;font-size:8px;letter-spacing:2.3px;margin-top:4px}
+.brand-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #94704e;border-radius:9px;color:#d5b18a;font-family:"Playfair Display";font-size:20px}
+.top-actions{display:flex;align-items:center;gap:9px}.save-status{font-size:11px;color:#968c80;margin-right:8px}
+.tool-button{border:1px solid #51483f;background:#211d19;color:#e9e0d5;border-radius:7px;padding:9px 13px;font-size:11px}
+.tool-button:hover,.tool-button.active{border-color:#b28a62;color:#e6bd91}.tool-button.primary{background:#a47750;border-color:#a47750;color:#fff}
+.workspace{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 72px)}
+.side-panel{border-right:1px solid #ffffff12;padding:30px 20px 18px 25px;display:flex;flex-direction:column}
+.eyebrow{font-size:9px;letter-spacing:2.4px;color:#ad8966;font-weight:700}
+.panel-heading h1{font:600 25px "Playfair Display",serif;margin:10px 0 7px}.panel-heading p{font-size:11px;line-height:1.7;color:#9d9387;margin:0 0 29px}
+.group-label{font-size:9px;letter-spacing:1.5px;color:#83796e;font-weight:700;display:block;margin-bottom:12px}
+.tool-group{display:grid;gap:8px}.add-tool{display:flex;align-items:center;text-align:left;gap:11px;padding:11px 10px;background:#211d19;border:1px solid #332d27;border-radius:8px;color:#eee6dc}
+.add-tool:hover{border-color:#876b50;background:#28221d}.tool-icon{width:31px;height:31px;border-radius:7px;background:#332a22;color:#d2a77b;display:grid;place-items:center;font:600 16px "Playfair Display"}
+.add-tool b{display:block;font-size:11px;font-weight:600}.add-tool small{display:block;color:#93877a;font-size:9px;margin-top:3px}.plus{margin-left:auto;color:#a88b6e}
+.tip-box{display:flex;gap:10px;padding:13px;margin-top:26px;background:#28221c;border:1px solid #3a3026;border-radius:8px}.tip-star{color:#d5a66f}.tip-box b{font-size:10px;color:#e3d1bc}.tip-box p{font-size:9px;line-height:1.65;color:#9c9083;margin:5px 0 0}
+.panel-footer{margin-top:auto;padding-top:22px;color:#82796e;font-size:9px}.status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#8eaa7b;margin-right:6px}
+.reading-area{padding:28px 38px 24px;display:flex;flex-direction:column;align-items:center;min-width:0;overflow:hidden}
+.book-heading{width:min(760px,100%);display:flex;justify-content:space-between;align-items:end;margin-bottom:20px}.book-heading h2{font:600 24px "Playfair Display",serif;margin:6px 0 0;color:#f1e8dc}
+.title-edit{border:0;background:transparent;color:#aa9b89;font-size:10px;padding:7px}.title-edit:hover{color:#e7bb8c}
+.book-stage{position:relative;width:min(760px,100%);height:min(650px,calc(100vh - 230px));min-height:440px;display:flex;align-items:center;justify-content:center;perspective:1800px}
+.book-shadow{position:absolute;width:440px;height:40px;background:#0009;filter:blur(25px);bottom:25px;border-radius:50%}
+.book{position:relative;z-index:2;margin-left:20px}
+.page{background:var(--paper);color:var(--ink);overflow:hidden}
+.paper{position:relative;width:100%;height:100%;overflow:hidden;background-color:#f5f0e6;background-image:radial-gradient(#8c79601c .65px,transparent .65px),linear-gradient(105deg,#fff9 0%,transparent 30%,#b7a88a0a 100%);background-size:5px 5px,100% 100%;box-shadow:inset 0 0 22px #77664b18}
+.paper:after{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid #b8a98d66}
+.page-number{position:absolute;right:22px;top:16px;color:#b5a78f;font:10px "DM Sans";letter-spacing:1px}
+.cover-content{position:absolute;left:14%;top:24%;width:72%;text-align:center}.cover-kicker{font-size:9px;letter-spacing:3px;color:#a78b68}.cover-content h2{font:600 42px/1.15 "Playfair Display",serif;margin:22px 0;color:#42362a}.cover-line{width:55px;height:1px;background:#b79b75;margin:20px auto}.cover-content p{font:italic 13px/1.7 "Playfair Display";color:#8b7a65}.cover-author{display:block;margin-top:45px;font-size:8px;letter-spacing:2px;color:#a08d73}.paper-note{position:absolute;bottom:23px;right:25px;color:#bba783}
+.back-content{position:absolute;inset:35% 10% auto;text-align:center}.back-content span{font-size:8px;letter-spacing:2px;color:#a48a69}.back-content h2{font:600 35px/1.2 "Playfair Display";color:#493b2c}.back-content p{font:italic 12px "Playfair Display";color:#9a896f}
+.editable-item{position:absolute;z-index:2;touch-action:pan-y}.text-item{font:13px/1.8 "Playfair Display",serif;color:#514638;white-space:normal}.text-item h2{font:600 24px/1.25 "Playfair Display";margin:0 0 13px;color:#493b2d}.text-item p{margin:0 0 12px}.quote-item{border-left:2px solid #b99c76;padding:5px 0 5px 13px;font-style:italic;color:#8a755a}.image-item{text-align:center}.image-item img{display:block;width:100%;height:auto;max-height:230px;object-fit:cover;filter:saturate(.78);border:6px solid #fffdf7;box-shadow:0 3px 12px #54452b22}.image-item small{display:block;margin-top:8px;font:italic 10px "Playfair Display";color:#9b896f}.video-placeholder{aspect-ratio:16/9;background:#ded5c6;border:1px solid #c6b8a1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;color:#74634e}.video-placeholder span{font-size:20px}.video-placeholder b{font:600 12px "Playfair Display"}.video-placeholder small{font-size:9px}.video-item iframe{width:100%;aspect-ratio:16/9;border:0}
+.reader-controls{display:flex;align-items:center;gap:22px;margin-top:8px}.nav-button{width:34px;height:34px;border-radius:50%;border:1px solid #51483e;background:#211d19;color:#e5d7c7;font-size:17px}.nav-button:hover{background:#a47750;border-color:#a47750}.reader-controls span{font-size:10px;letter-spacing:1.5px;color:#b5a99a;min-width:48px;text-align:center}.reader-hint{font-size:9px;color:#776e64;margin-top:12px}
+.edit-mode .editable-item{outline:1px dashed #b27e4e;cursor:grab}.edit-mode .editable-item:after{content:"";position:absolute;inset:-5px;border:1px dashed #b27e4e;pointer-events:none}.edit-mode .editable-item:active{cursor:grabbing}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#eee5d8;color:#332a21;padding:10px 16px;border-radius:7px;font-size:11px;transition:.25s;z-index:20}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.side-panel{order:2;border-right:0;border-top:1px solid #ffffff12;padding:20px}.panel-heading p{margin-bottom:16px}.tool-group{grid-template-columns:1fr 1fr}.tip-box{margin-top:15px}.panel-footer{margin-top:15px}.reading-area{padding:24px 14px 22px}.topbar{padding:0 14px}.save-status{display:none}}
+@media(max-width:520px){.brand{font-size:10px;letter-spacing:1px}.brand-mark{width:30px;height:30px}.top-actions{gap:5px}.tool-button{padding:8px;font-size:9px}.topbar{height:62px}.workspace{min-height:calc(100vh - 62px)}.reading-area{padding-top:20px}.book-heading{padding:0 5px}.book-heading h2{font-size:21px}.book-stage{height: min(590px, calc(100vw * 1.3));min-height:400px}.book{margin-left:16px}.book-shadow{width:75%;bottom:12px}.cover-content h2{font-size:34px}.text-item{font-size:11px;line-height:1.6}.text-item h2{font-size:20px}.image-item img{max-height:190px}.tool-group{grid-template-columns:1fr 1fr}.add-tool{padding:9px 7px;gap:7px}.add-tool small{font-size:8px}}
+
+/* Ukuran buku mengikuti tinggi panggung agar tidak menimpa judul dan tombol */
+.book{width:min(100%,calc(1.45 * clamp(440px,100vh - 230px,650px)))!important;margin-left:0}
+</style>
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -148,6 +191,248 @@
     </section>
   </main>
   <div class="toast" id="toast"></div>
-  <script src="./app.js?v=2"></script>
+  <script>
+const bookElement = document.getElementById("book");
+const pageCounter = document.getElementById("pageCounter");
+const toast = document.getElementById("toast");
+const saveStatus = document.getElementById("saveStatus");
+let pageFlip;
+let editMode = false;
+let dirty = false;
+let activeDrag = null;
+
+function notify(message) {
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(notify.timer);
+  notify.timer = setTimeout(() => toast.classList.remove("show"), 2200);
+}
+function markDirty() {
+  dirty = true;
+  saveStatus.textContent = "Ada perubahan belum disimpan";
+}
+// PageFlip memindahkan halaman ke dalam pembungkusnya, jadi daftarnya disimpan sendiri.
+let pages = null;
+function getPages() { return pages || [...bookElement.querySelectorAll(".page")]; }
+function cleanPage(page) {
+  const copy = page.cloneNode(true);
+  copy.className = "page";
+  copy.removeAttribute("style");
+  copy.querySelectorAll("[contenteditable]").forEach(el => el.removeAttribute("contenteditable"));
+  return copy.outerHTML;
+}
+["mousedown", "touchstart"].forEach(type => bookElement.addEventListener(type, event => {
+  if (editMode && event.target.closest(".editable-item")) event.stopPropagation();
+}, {capture:true, passive:true}));
+function updateCounter() {
+  if (!pageFlip) { pageCounter.textContent = `1 / ${getPages().length}`; return; }
+  pageCounter.textContent = `${pageFlip.getCurrentPageIndex() + 1} / ${getPages().length}`;
+}
+function initFlip() {
+  if (!window.St || !window.St.PageFlip) {
+    notify("Library animasi buku gagal dimuat. Periksa koneksi internet atau CDN PageFlip.");
+    bookElement.classList.add("flip-fallback");
+    return;
+  }
+  pages = getPages();
+  pageFlip = new St.PageFlip(bookElement, {
+    width: 420, height: 560, size: "stretch", minWidth: 280, maxWidth: 520,
+    minHeight: 380, maxHeight: 700, showCover: true, mobileScrollSupport: false,
+    drawShadow: true, maxShadowOpacity: .22, flippingTime: 750, usePortrait: true,
+    autoSize: true, clickEventForward: true
+  });
+  pageFlip.loadFromHTML(getPages());
+  pageFlip.on("flip", updateCounter);
+  updateCounter();
+}
+function getCurrentPage() {
+  const index = pageFlip ? pageFlip.getCurrentPageIndex() : 0;
+  return getPages()[index] || getPages()[0];
+}
+function setEditMode(value) {
+  editMode = value;
+  document.body.classList.toggle("edit-mode", editMode);
+  document.getElementById("editToggle").classList.toggle("active", editMode);
+  document.getElementById("editToggle").textContent = editMode ? "✓ Selesai edit" : "✎ Mode edit";
+  notify(editMode ? "Mode edit aktif — tarik elemen untuk memindahkan." : "Mode baca aktif.");
+}
+document.getElementById("editToggle").addEventListener("click", () => setEditMode(!editMode));
+
+function makeText() {
+  const el = document.createElement("div");
+  el.className = "editable-item text-item";
+  el.style.cssText = "left:12%;top:20%;width:76%";
+  el.innerHTML = "<h2>Klik untuk judul</h2><p>Klik teks ini untuk mengganti isi cerita. Kamu juga bisa menarik kotak ini ke posisi lain.</p>";
+  return el;
+}
+function makeImage() {
+  const url = prompt("Masukkan URL gambar (https://...):");
+  if (!url) return null;
+  const el = document.createElement("div");
+  el.className = "editable-item image-item";
+  el.style.cssText = "left:15%;top:25%;width:70%";
+  const img = document.createElement("img");
+  img.src = url; img.alt = "Ilustrasi cerita";
+  img.onerror = () => notify("Gambar tidak dapat dimuat. Periksa URL-nya.");
+  const caption = document.createElement("small");
+  caption.textContent = "Klik dua kali untuk mengubah keterangan.";
+  el.append(img, caption);
+  return el;
+}
+function makeVideo() {
+  const url = prompt("Masukkan URL YouTube atau link embed video:");
+  if (!url) return null;
+  let embed = url;
+  const yt = url.match(/(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]+)/);
+  if (yt) embed = `https://www.youtube.com/embed/${yt[1]}`;
+  const el = document.createElement("div");
+  el.className = "editable-item video-item";
+  el.style.cssText = "left:12%;top:25%;width:76%";
+  const frame = document.createElement("iframe");
+  frame.src = embed; frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"; frame.allowFullscreen = true;
+  el.append(frame);
+  return el;
+}
+function addElement(element) {
+  if (!element) return;
+  getCurrentPage().querySelector(".paper").append(element);
+  setEditMode(true);
+  markDirty();
+}
+document.getElementById("addText").addEventListener("click", () => addElement(makeText()));
+document.getElementById("addImage").addEventListener("click", () => addElement(makeImage()));
+document.getElementById("addVideo").addEventListener("click", () => addElement(makeVideo()));
+document.getElementById("addPage").addEventListener("click", () => {
+  const number = getPages().length + 1;
+  const page = document.createElement("div");
+  page.className = "page";
+  page.innerHTML = `<div class="paper"><div class="page-number">${String(number).padStart(2,"0")}</div><div class="editable-item text-item" style="left:12%;top:15%;width:76%"><h2>Bab baru</h2><p>Mulai tulis ceritamu di sini...</p></div></div>`;
+  if (pageFlip) {
+    pages.push(page);
+    pageFlip.updateFromHtml(pages);
+    pageFlip.turnToPage(number - 1);
+    updateCounter();
+  } else {
+    bookElement.append(page);
+    updateCounter();
+  }
+  setEditMode(true);
+  markDirty();
+  notify("Halaman baru ditambahkan.");
+});
+
+document.getElementById("prevButton").addEventListener("click", () => pageFlip ? pageFlip.flipPrev() : notify("Animasi buku belum tersedia."));
+document.getElementById("nextButton").addEventListener("click", () => pageFlip ? pageFlip.flipNext() : notify("Animasi buku belum tersedia."));
+
+document.addEventListener("click", event => {
+  if (!editMode) return;
+  const item = event.target.closest(".editable-item");
+  if (!item) return;
+  if (event.target.closest("iframe")) return;
+  if (item.classList.contains("text-item") && !activeDrag) {
+    event.preventDefault();
+    item.contentEditable = "true";
+    item.focus();
+  }
+});
+document.addEventListener("focusout", event => {
+  if (event.target.matches(".editable-item[contenteditable=true]")) {
+    event.target.contentEditable = "false";
+    markDirty();
+  }
+});
+document.addEventListener("dblclick", event => {
+  if (!editMode) return;
+  const item = event.target.closest(".editable-item");
+  if (!item) return;
+  if (item.classList.contains("image-item") && event.target.tagName === "IMG") {
+    const url = prompt("URL gambar baru:", event.target.src);
+    if (url) { event.target.src = url; markDirty(); }
+  } else if (item.classList.contains("image-item") && event.target.tagName === "SMALL") {
+    const caption = prompt("Keterangan gambar:", event.target.textContent);
+    if (caption !== null) { event.target.textContent = caption; markDirty(); }
+  } else if (item.classList.contains("video-item")) {
+    const frame = item.querySelector("iframe");
+    const url = prompt("URL video baru:", frame ? frame.src : "");
+    if (url) {
+      const yt = url.match(/(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]+)/);
+      if (frame) frame.src = yt ? `https://www.youtube.com/embed/${yt[1]}` : url;
+      markDirty();
+    }
+  }
+});
+
+document.addEventListener("pointerdown", event => {
+  if (!editMode) return;
+  const item = event.target.closest(".editable-item");
+  if (!item || event.target.closest("iframe") || event.target.isContentEditable) return;
+  if (event.target.tagName === "IMG") return;
+  activeDrag = {item, startX:event.clientX, startY:event.clientY,
+    left:parseFloat(item.style.left)||0, top:parseFloat(item.style.top)||0,
+    parent:item.parentElement.getBoundingClientRect()};
+  item.setPointerCapture?.(event.pointerId);
+});
+document.addEventListener("pointermove", event => {
+  if (!activeDrag) return;
+  const a = activeDrag;
+  const dx = (event.clientX - a.startX) / a.parent.width * 100;
+  const dy = (event.clientY - a.startY) / a.parent.height * 100;
+  a.item.style.left = `${Math.max(0, Math.min(90, a.left + dx))}%`;
+  a.item.style.top = `${Math.max(0, Math.min(92, a.top + dy))}%`;
+});
+document.addEventListener("pointerup", () => {
+  if (activeDrag) markDirty();
+  activeDrag = null;
+});
+
+function saveBook() {
+  const data = {title:document.getElementById("bookTitle").textContent, pages:getPages().map(cleanPage)};
+  localStorage.setItem("novelNotebookData", JSON.stringify(data));
+  dirty = false;
+  saveStatus.textContent = "Tersimpan";
+  notify("Cerita tersimpan di browser ini.");
+}
+document.getElementById("saveButton").addEventListener("click", saveBook);
+function loadBook() {
+  if (document.documentElement.dataset.exported) return;
+  try {
+    const raw = localStorage.getItem("novelNotebookData");
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.title) document.getElementById("bookTitle").textContent = data.title;
+    if (Array.isArray(data.pages) && data.pages.length) {
+      bookElement.innerHTML = data.pages.join("");
+    }
+  } catch(e) { console.warn("Tidak dapat membaca simpanan lokal", e); }
+}
+document.getElementById("renameButton").addEventListener("click", () => {
+  const title = prompt("Judul buku:", document.getElementById("bookTitle").textContent);
+  if (title && title.trim()) {
+    document.getElementById("bookTitle").textContent = title.trim();
+    markDirty();
+  }
+});
+document.getElementById("exportButton").addEventListener("click", () => {
+  const clone = document.documentElement.cloneNode(true);
+  clone.dataset.exported = "true";
+  clone.querySelector("#book").outerHTML = '<div id="book" class="book">' + getPages().map(cleanPage).join("") + '</div>';
+  clone.querySelector("body").classList.remove("edit-mode");
+  clone.querySelector("#bookTitle").textContent = document.getElementById("bookTitle").textContent;
+  const blob = new Blob(["<!doctype html>\n" + clone.outerHTML], {type:"text/html;charset=utf-8"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "novelku.html";
+  link.click();
+  URL.revokeObjectURL(link.href);
+  notify("File HTML cerita berhasil dibuat.");
+});
+
+loadBook();
+initFlip();
+window.addEventListener("beforeunload", event => {
+  if (dirty) { event.preventDefault(); event.returnValue = ""; }
+});
+
+</script>
 </body>
 </html>
