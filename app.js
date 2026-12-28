@@ -19,10 +19,15 @@ function markDirty() {
 }
 function getPages() { return [...bookElement.querySelectorAll(":scope > .page")]; }
 function updateCounter() {
-  if (!pageFlip) return;
+  if (!pageFlip) { pageCounter.textContent = `1 / ${getPages().length}`; return; }
   pageCounter.textContent = `${pageFlip.getCurrentPageIndex() + 1} / ${getPages().length}`;
 }
 function initFlip() {
+  if (!window.St || !window.St.PageFlip) {
+    notify("Library animasi buku gagal dimuat. Periksa koneksi internet atau CDN PageFlip.");
+    bookElement.classList.add("flip-fallback");
+    return;
+  }
   if (pageFlip) {
     const current = Math.min(pageFlip.getCurrentPageIndex(), getPages().length - 1);
     pageFlip.destroy();
@@ -115,8 +120,8 @@ document.getElementById("addPage").addEventListener("click", () => {
   notify("Halaman baru ditambahkan.");
 });
 
-document.getElementById("prevButton").addEventListener("click", () => pageFlip && pageFlip.flipPrev());
-document.getElementById("nextButton").addEventListener("click", () => pageFlip && pageFlip.flipNext());
+document.getElementById("prevButton").addEventListener("click", () => pageFlip ? pageFlip.flipPrev() : notify("Animasi buku belum tersedia."));
+document.getElementById("nextButton").addEventListener("click", () => pageFlip ? pageFlip.flipNext() : notify("Animasi buku belum tersedia."));
 
 document.addEventListener("click", event => {
   if (!editMode) return;
