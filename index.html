@@ -51,6 +51,14 @@ button{font:inherit;cursor:pointer}
 
 /* Ukuran buku mengikuti tinggi panggung agar tidak menimpa judul dan tombol */
 .book{width:min(100%,calc(1.45 * clamp(440px,100vh - 230px,650px)))!important;margin-left:0}
+.edit-mode .book{user-select:none;-webkit-user-select:none}
+.edit-mode .editable-item{outline:1px dashed #9a704d;cursor:move;touch-action:none}
+.edit-mode .editable-item.selected{outline:2px solid #9a704d}
+.edit-mode .editable-item[contenteditable=true]{user-select:text;-webkit-user-select:text;cursor:text;touch-action:auto}
+.edit-mode .editable-item iframe{pointer-events:none}
+#itemToolbar{position:fixed;z-index:100;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:10px;background:#211d19;box-shadow:0 8px 24px #0008}
+#itemToolbar[hidden]{display:none}
+#itemToolbar button{border:0;border-radius:6px;padding:8px 10px;background:#3a332c;color:#f4eee6;font-size:12px;text-align:left;touch-action:none}
 </style>
   <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 </head>
@@ -78,6 +86,8 @@ button{font:inherit;cursor:pointer}
         <button class="add-tool" id="addText"><span class="tool-icon">T</span><span><b>Teks</b><small>Judul, paragraf, dialog</small></span><span class="plus">+</span></button>
         <button class="add-tool" id="addImage"><span class="tool-icon">▧</span><span><b>Gambar</b><small>Foto, ilustrasi, karakter</small></span><span class="plus">+</span></button>
         <button class="add-tool" id="addVideo"><span class="tool-icon">▶</span><span><b>Video</b><small>YouTube atau video embed</small></span><span class="plus">+</span></button>
+        <button class="add-tool" id="addFile"><span class="tool-icon">⇪</span><span><b>Upload file</b><small>TXT, Word, atau PDF</small></span><span class="plus">+</span></button>
+<input type="file" id="fileInput" accept=".txt,.docx,.pdf" hidden>
         <button class="add-tool" id="addPage"><span class="tool-icon">＋</span><span><b>Halaman baru</b><small>Tambah lembar cerita</small></span><span class="plus">+</span></button>
       </div>
 
@@ -218,6 +228,7 @@ function cleanPage(page) {
   const copy = page.cloneNode(true);
   copy.className = "page";
   copy.removeAttribute("style");
+  copy.querySelectorAll(".selected").forEach(el => el.classList.remove("selected"));
   copy.querySelectorAll("[contenteditable]").forEach(el => el.removeAttribute("contenteditable"));
   return copy.outerHTML;
 }
@@ -242,7 +253,7 @@ function initFlip() {
     autoSize: true, clickEventForward: true
   });
   pageFlip.loadFromHTML(getPages());
-  pageFlip.on("flip", updateCounter);
+  pageFlip.on("flip", () => { updateCounter(); select(null); lastPage = null; });
   updateCounter();
 }
 function getCurrentPage() {
@@ -251,6 +262,7 @@ function getCurrentPage() {
 }
 function setEditMode(value) {
   editMode = value;
+  if (!value) select(null);
   document.body.classList.toggle("edit-mode", editMode);
   document.getElementById("editToggle").classList.toggle("active", editMode);
   document.getElementById("editToggle").textContent = editMode ? "✓ Selesai edit" : "✎ Mode edit";
@@ -295,8 +307,10 @@ function makeVideo() {
 }
 function addElement(element) {
   if (!element) return;
-  getCurrentPage().querySelector(".paper").append(element);
+  const target = lastPage && lastPage.isConnected && lastPage.offsetParent ? lastPage : getCurrentPage();
+  target.querySelector(".paper").append(element);
   setEditMode(true);
+  select(element);
   markDirty();
 }
 document.getElementById("addText").addEventListener("click", () => addElement(makeText()));
@@ -324,66 +338,117 @@ document.getElementById("addPage").addEventListener("click", () => {
 document.getElementById("prevButton").addEventListener("click", () => pageFlip ? pageFlip.flipPrev() : notify("Animasi buku belum tersedia."));
 document.getElementById("nextButton").addEventListener("click", () => pageFlip ? pageFlip.flipNext() : notify("Animasi buku belum tersedia."));
 
-document.addEventListener("click", event => {
-  if (!editMode) return;
-  const item = event.target.closest(".editable-item");
-  if (!item) return;
-  if (event.target.closest("iframe")) return;
-  if (item.classList.contains("text-item") && !activeDrag) {
-    event.preventDefault();
+// ===== Mode edit: buku terkunci, elemen punya tombol sendiri =====
+let selected = null, lastPage = null;
+document.getElementById("itemToolbar")?.remove();
+const toolbar = document.createElement("div");
+toolbar.id = "itemToolbar";
+toolbar.hidden = true;
+toolbar.innerHTML = '<button data-act="move">✥ Geser</button><button data-act="edit">✎ Edit</button><button data-act="delete">🗑 Hapus</button>';
+document.body.append(toolbar);
+
+// PageFlip tidak boleh menerima sentuhan atau mouse selama mode edit
+["mousedown","mousemove","mouseup","touchstart","touchmove","touchend"].forEach(type =>
+  bookElement.addEventListener(type, event => { if (editMode) event.stopPropagation(); }, {capture:true, passive:true}));
+
+function placeToolbar() {
+  if (!selected || !editMode || !selected.isConnected || !selected.offsetParent) { toolbar.hidden = true; return; }
+  toolbar.hidden = false;
+  const r = selected.getBoundingClientRect();
+  let x = r.right + 8;
+  if (x + toolbar.offsetWidth > innerWidth) x = Math.max(4, r.left - toolbar.offsetWidth - 8);
+  toolbar.style.left = x + "px";
+  toolbar.style.top = Math.max(4, Math.min(r.top, innerHeight - toolbar.offsetHeight - 4)) + "px";
+}
+function finishTyping() {
+  document.querySelectorAll(".editable-item[contenteditable=true]").forEach(el => el.contentEditable = "false");
+}
+function select(item) {
+  if (item !== selected) finishTyping();
+  selected?.classList.remove("selected");
+  selected = item;
+  if (item) { item.classList.add("selected"); lastPage = item.closest(".page"); }
+  placeToolbar();
+}
+function embedUrl(url) {
+  const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/))([\w-]+)/);
+  return yt ? `https://www.youtube.com/embed/${yt[1]}` : url;
+}
+function editItem(item) {
+  if (item.classList.contains("image-item")) {
+    const img = item.querySelector("img"), note = item.querySelector("small");
+    const url = prompt("URL gambar:", img.src);
+    if (url) img.src = url;
+    const caption = note && prompt("Keterangan gambar:", note.textContent);
+    if (caption !== null && note) note.textContent = caption;
+  } else if (item.classList.contains("video-item")) {
+    let frame = item.querySelector("iframe");
+    const url = prompt("URL video:", frame ? frame.src : "");
+    if (!url) return;
+    if (!frame) { frame = document.createElement("iframe"); frame.allowFullscreen = true; item.replaceChildren(frame); }
+    frame.src = embedUrl(url);
+  } else {
     item.contentEditable = "true";
     item.focus();
   }
-});
-document.addEventListener("focusout", event => {
-  if (event.target.matches(".editable-item[contenteditable=true]")) {
-    event.target.contentEditable = "false";
-    markDirty();
-  }
-});
-document.addEventListener("dblclick", event => {
-  if (!editMode) return;
-  const item = event.target.closest(".editable-item");
-  if (!item) return;
-  if (item.classList.contains("image-item") && event.target.tagName === "IMG") {
-    const url = prompt("URL gambar baru:", event.target.src);
-    if (url) { event.target.src = url; markDirty(); }
-  } else if (item.classList.contains("image-item") && event.target.tagName === "SMALL") {
-    const caption = prompt("Keterangan gambar:", event.target.textContent);
-    if (caption !== null) { event.target.textContent = caption; markDirty(); }
-  } else if (item.classList.contains("video-item")) {
-    const frame = item.querySelector("iframe");
-    const url = prompt("URL video baru:", frame ? frame.src : "");
-    if (url) {
-      const yt = url.match(/(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]+)/);
-      if (frame) frame.src = yt ? `https://www.youtube.com/embed/${yt[1]}` : url;
-      markDirty();
-    }
-  }
-});
-
-document.addEventListener("pointerdown", event => {
-  if (!editMode) return;
-  const item = event.target.closest(".editable-item");
-  if (!item || event.target.closest("iframe") || event.target.isContentEditable) return;
-  if (event.target.tagName === "IMG") return;
+  markDirty();
+  placeToolbar();
+}
+function startDrag(event, item) {
+  event.preventDefault();
+  getSelection().removeAllRanges();
+  finishTyping();
   activeDrag = {item, startX:event.clientX, startY:event.clientY,
     left:parseFloat(item.style.left)||0, top:parseFloat(item.style.top)||0,
     parent:item.parentElement.getBoundingClientRect()};
-  item.setPointerCapture?.(event.pointerId);
+}
+toolbar.addEventListener("pointerdown", event => {
+  event.preventDefault();
+  if (selected && event.target.dataset.act === "move") startDrag(event, selected);
 });
+toolbar.addEventListener("click", event => {
+  const act = event.target.dataset.act;
+  if (!selected) return;
+  if (act === "edit") editItem(selected);
+  if (act === "delete" && confirm("Hapus elemen ini?")) {
+    selected.remove();
+    select(null);
+    markDirty();
+  }
+});
+document.addEventListener("pointerdown", event => {
+  if (!editMode || toolbar.contains(event.target)) return;
+  const item = event.target.closest(".editable-item");
+  const page = event.target.closest(".page");
+  if (page) lastPage = page;
+  if (item) {
+    select(item);
+    if (!item.isContentEditable) startDrag(event, item);
+  } else if (page || event.target.closest(".reader-controls")) select(null);
+});
+document.addEventListener("dblclick", event => {
+  const item = event.target.closest(".editable-item");
+  if (editMode && item) editItem(item);
+});
+document.addEventListener("dragstart", event => { if (editMode) event.preventDefault(); });
+document.addEventListener("input", () => { if (editMode) { markDirty(); placeToolbar(); } });
 document.addEventListener("pointermove", event => {
   if (!activeDrag) return;
   const a = activeDrag;
   const dx = (event.clientX - a.startX) / a.parent.width * 100;
   const dy = (event.clientY - a.startY) / a.parent.height * 100;
+  if (!dx && !dy) return;
+  a.moved = true;
   a.item.style.left = `${Math.max(0, Math.min(90, a.left + dx))}%`;
   a.item.style.top = `${Math.max(0, Math.min(92, a.top + dy))}%`;
+  placeToolbar();
 });
-document.addEventListener("pointerup", () => {
-  if (activeDrag) markDirty();
+["pointerup","pointercancel"].forEach(type => document.addEventListener(type, () => {
+  if (activeDrag?.moved) markDirty();
   activeDrag = null;
-});
+}));
+addEventListener("scroll", placeToolbar, true);
+addEventListener("resize", placeToolbar);
 
 function saveBook() {
   const data = {title:document.getElementById("bookTitle").textContent, pages:getPages().map(cleanPage)};
@@ -415,6 +480,7 @@ document.getElementById("renameButton").addEventListener("click", () => {
 document.getElementById("exportButton").addEventListener("click", () => {
   const clone = document.documentElement.cloneNode(true);
   clone.dataset.exported = "true";
+  clone.querySelector("#itemToolbar")?.remove();
   clone.querySelector("#book").outerHTML = '<div id="book" class="book">' + getPages().map(cleanPage).join("") + '</div>';
   clone.querySelector("body").classList.remove("edit-mode");
   clone.querySelector("#bookTitle").textContent = document.getElementById("bookTitle").textContent;
@@ -425,6 +491,117 @@ document.getElementById("exportButton").addEventListener("click", () => {
   link.click();
   URL.revokeObjectURL(link.href);
   notify("File HTML cerita berhasil dibuat.");
+});
+
+// ===== Upload file naskah =====
+const fileInput = document.getElementById("fileInput");
+document.getElementById("addFile").addEventListener("click", () => fileInput.click());
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = resolve; s.onerror = () => { s.remove(); reject(new Error("Gagal memuat pembaca file. Cek internet.")); };
+    document.head.append(s);
+  });
+}
+
+async function readStory(file) {
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (ext === "txt") return await file.text();
+  if (ext === "docx") {
+    if (!window.mammoth) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");
+    return (await mammoth.extractRawText({arrayBuffer: await file.arrayBuffer()})).value;
+  }
+  if (ext === "pdf") {
+    const base = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+    if (!window.pdfjsLib) await loadScript(base + "pdf.min.js");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+    let text = "";
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const content = await (await pdf.getPage(n)).getTextContent();
+      let lastY = null;
+      for (const item of content.items) {
+        if (!item.str) continue;
+        const y = item.transform[5];
+        if (lastY !== null && Math.abs(lastY - y) > 2) text += Math.abs(lastY - y) > item.height * 1.8 ? "\n\n" : " ";
+        text += item.str; lastY = y;
+      }
+      text += " ";
+    }
+    return text;
+  }
+  throw new Error("Format belum didukung. Pakai .txt, .docx, atau .pdf.");
+}
+
+function makePages(text) {
+  const box = document.createElement("div");
+  box.style.cssText = "position:absolute;left:-9999px;top:0;width:310px;height:415px";
+  document.body.append(box);
+  const result = [];
+  let page, item;
+  function newPage() {
+    page = document.createElement("div");
+    page.className = "page";
+    page.innerHTML = '<div class="paper"><div class="page-number"></div><div class="editable-item text-item" style="left:12%;top:11%;width:76%"></div></div>';
+    box.replaceChildren(page);
+    item = page.querySelector(".text-item");
+    result.push(page);
+  }
+  const tooTall = () => item.offsetHeight > 330;
+  const isTitle = line => line.length < 70 && /^(bab|chapter|part|bagian|prolog|epilog)\b/i.test(line);
+  newPage();
+  for (const line of text.split(/\n+/).map(s => s.trim()).filter(Boolean)) {
+    const title = isTitle(line);
+    if (title && item.childElementCount) newPage();
+    let el = document.createElement(title ? "h2" : "p");
+    let words = line.split(/\s+/);
+    item.append(el);
+    while (words.length) {
+      const word = words.shift();
+      const before = el.textContent;
+      el.textContent = before ? before + " " + word : word;
+      if (tooTall() && (before || item.childElementCount > 1)) {
+        el.textContent = before;
+        if (!before) el.remove();
+        words.unshift(word);
+        newPage();
+        el = document.createElement(title ? "h2" : "p");
+        item.append(el);
+      }
+    }
+  }
+  box.remove();
+  return result;
+}
+
+fileInput.addEventListener("change", async () => {
+  const file = fileInput.files[0];
+  fileInput.value = "";
+  if (!file) return;
+  try {
+    notify("Membaca file...");
+    const text = (await readStory(file)).trim();
+    if (!text) throw new Error("Tidak ada teks yang terbaca. PDF hasil scan belum didukung.");
+    if (!confirm("Isi buku (selain sampul dan halaman akhir) akan diganti dengan isi file ini. Lanjutkan?")) return;
+    await document.fonts.ready;
+    const all = getPages();
+    const next = [all[0], ...makePages(text), all[all.length - 1]];
+    next.forEach((page, i) => page.querySelector(".page-number").textContent = String(i + 1).padStart(2, "0"));
+    const name = file.name.replace(/\.[^.]+$/, "");
+    document.getElementById("bookTitle").textContent = name;
+    if (pageFlip) {
+      pages = next;
+      pageFlip.turnToPage(0);
+      pageFlip.updateFromHtml(pages);
+    } else bookElement.replaceChildren(...next);
+    updateCounter();
+    markDirty();
+    notify("Naskah masuk. Klik Simpan supaya tidak hilang.");
+  } catch (error) {
+    console.error(error);
+    notify(error.message || "File tidak bisa dibaca.");
+  }
 });
 
 loadBook();
