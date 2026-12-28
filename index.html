@@ -70,6 +70,8 @@ button{font:inherit;cursor:pointer}
   #printArea .page:last-child{break-after:auto}
   #printArea .paper{position:relative;width:100%;height:100%}
 }
+.edit-mode .cover-content > :not(.cover-line),.edit-mode .back-content > *{outline:1px dashed #9a704d;cursor:pointer}
+.edit-mode [contenteditable=true]{user-select:text;-webkit-user-select:text;cursor:text}
 </style>
   <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 </head>
@@ -316,12 +318,39 @@ function makeVideo() {
   el.append(frame);
   return el;
 }
+function insertPageAfter(target, element) {
+  const all = getPages();
+  const page = document.createElement("div");
+  page.className = "page";
+  page.innerHTML = '<div class="paper"><div class="page-number"></div></div>';
+  element.style.top = "12%";
+  page.firstChild.append(element);
+  const at = Math.min(all.indexOf(target) + 1, all.length - 1);
+  if (pages) pages.splice(at, 0, page);
+  else all[at].before(page);
+  getPages().forEach((p, i) => p.querySelector(".page-number").textContent = String(i + 1).padStart(2, "0"));
+  if (pageFlip) {
+    pageFlip.updateFromHtml(pages);
+    pageFlip.turnToPage(at);
+  }
+  updateCounter();
+  lastPage = page;
+  notify("Halaman sudah penuh, jadi ditaruh di halaman baru.");
+}
 function addElement(element) {
   if (!element) return;
-  const target = lastPage && lastPage.isConnected && lastPage.offsetParent ? lastPage : getCurrentPage();
-  target.querySelector(".paper").append(element);
+  let target = lastPage && lastPage.isConnected && lastPage.offsetParent ? lastPage : getCurrentPage();
+  const paper = target.querySelector(".paper");
+  paper.append(element);
+  const height = paper.offsetHeight;
+  const used = [...paper.querySelectorAll(".editable-item, .cover-content, .back-content")].filter(el => el !== element)
+    .reduce((max, el) => Math.max(max, el.offsetTop + el.offsetHeight), height * .08);
+  const need = Math.max(element.offsetHeight, element.matches(".text-item") ? 90 : 160);
+  if (used + 10 + need <= height) element.style.top = `${(used + 10) / height * 100}%`;
+  else insertPageAfter(target, element);
   setEditMode(true);
   select(element);
+  lastPage = element.closest(".page");
   markDirty();
 }
 document.getElementById("addText").addEventListener("click", () => addElement(makeText()));
@@ -351,6 +380,7 @@ document.getElementById("nextButton").addEventListener("click", () => pageFlip ?
 
 // ===== Mode edit: buku terkunci, elemen punya tombol sendiri =====
 let selected = null, lastPage = null;
+const SEL = ".editable-item, .cover-content > :not(.cover-line), .back-content > *";
 document.getElementById("itemToolbar")?.remove();
 const toolbar = document.createElement("div");
 toolbar.id = "itemToolbar";
@@ -372,12 +402,14 @@ function placeToolbar() {
   toolbar.style.top = Math.max(4, Math.min(r.top, innerHeight - toolbar.offsetHeight - 4)) + "px";
 }
 function finishTyping() {
-  document.querySelectorAll(".editable-item[contenteditable=true]").forEach(el => el.contentEditable = "false");
+  document.querySelectorAll("#book [contenteditable=true]").forEach(el => el.contentEditable = "false");
 }
 function select(item) {
   if (item !== selected) finishTyping();
   selected?.classList.remove("selected");
   selected = item;
+  const fixed = item && !item.matches(".editable-item");
+  toolbar.querySelectorAll('[data-act=move],[data-act=delete]').forEach(btn => btn.style.display = fixed ? "none" : "");
   if (item) { item.classList.add("selected"); lastPage = item.closest(".page"); }
   placeToolbar();
 }
@@ -429,20 +461,26 @@ toolbar.addEventListener("click", event => {
 });
 document.addEventListener("pointerdown", event => {
   if (!editMode || toolbar.contains(event.target)) return;
-  const item = event.target.closest(".editable-item");
+  const item = event.target.closest(SEL);
   const page = event.target.closest(".page");
   if (page) lastPage = page;
   if (item) {
     select(item);
-    if (!item.isContentEditable) startDrag(event, item);
+    if (!item.isContentEditable && item.matches(".editable-item")) startDrag(event, item);
   } else if (page || event.target.closest(".reader-controls")) select(null);
 });
 document.addEventListener("dblclick", event => {
-  const item = event.target.closest(".editable-item");
+  const item = event.target.closest(SEL);
   if (editMode && item) editItem(item);
 });
 document.addEventListener("dragstart", event => { if (editMode) event.preventDefault(); });
-document.addEventListener("input", () => { if (editMode) { markDirty(); placeToolbar(); } });
+document.addEventListener("input", event => {
+  if (!editMode) return;
+  const title = event.target.closest(".cover-content h2");
+  if (title) document.getElementById("bookTitle").textContent = title.innerText.replace(/\s+/g, " ").trim();
+  markDirty();
+  placeToolbar();
+});
 document.addEventListener("pointermove", event => {
   if (!activeDrag) return;
   const a = activeDrag;
@@ -485,6 +523,8 @@ document.getElementById("renameButton").addEventListener("click", () => {
   const title = prompt("Judul buku:", document.getElementById("bookTitle").textContent);
   if (title && title.trim()) {
     document.getElementById("bookTitle").textContent = title.trim();
+    const cover = getPages()[0].querySelector(".cover-content h2");
+    if (cover) cover.textContent = title.trim();
     markDirty();
   }
 });
