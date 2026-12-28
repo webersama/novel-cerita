@@ -59,6 +59,17 @@ button{font:inherit;cursor:pointer}
 #itemToolbar{position:fixed;z-index:100;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:10px;background:#211d19;box-shadow:0 8px 24px #0008}
 #itemToolbar[hidden]{display:none}
 #itemToolbar button{border:0;border-radius:6px;padding:8px 10px;background:#3a332c;color:#f4eee6;font-size:12px;text-align:left;touch-action:none}
+#printArea{display:none}
+@page{size:420px 560px;margin:0}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{margin:0;padding:0;background:#fff;min-height:0}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .page{position:relative;width:420px;height:560px;overflow:hidden;break-after:page}
+  #printArea .page:last-child{break-after:auto}
+  #printArea .paper{position:relative;width:100%;height:100%}
+}
 </style>
   <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 </head>
@@ -69,7 +80,7 @@ button{font:inherit;cursor:pointer}
       <span class="save-status" id="saveStatus">Belum ada perubahan</span>
       <button class="tool-button" id="editToggle">✎ Mode edit</button>
       <button class="tool-button" id="saveButton">Simpan</button>
-      <button class="tool-button primary" id="exportButton">Unduh HTML</button>
+      <button class="tool-button primary" id="exportButton">Unduh HTML</button><button class="tool-button primary" id="pdfButton">Unduh PDF</button>
     </div>
   </header>
 
@@ -481,6 +492,7 @@ document.getElementById("exportButton").addEventListener("click", () => {
   const clone = document.documentElement.cloneNode(true);
   clone.dataset.exported = "true";
   clone.querySelector("#itemToolbar")?.remove();
+  clone.querySelector("#printArea")?.remove();
   clone.querySelector("#book").outerHTML = '<div id="book" class="book">' + getPages().map(cleanPage).join("") + '</div>';
   clone.querySelector("body").classList.remove("edit-mode");
   clone.querySelector("#bookTitle").textContent = document.getElementById("bookTitle").textContent;
@@ -603,6 +615,32 @@ fileInput.addEventListener("change", async () => {
     notify(error.message || "File tidak bisa dibaca.");
   }
 });
+
+// ===== Unduh PDF lewat dialog cetak browser =====
+function buildPrintArea() {
+  document.getElementById("printArea")?.remove();
+  const area = document.createElement("div");
+  area.id = "printArea";
+  area.innerHTML = getPages().map(cleanPage).join("");
+  area.querySelectorAll("iframe").forEach(frame => {
+    const link = document.createElement("a");
+    link.href = frame.src; link.textContent = "▶ Tonton video: " + frame.src;
+    frame.replaceWith(link);
+  });
+  document.body.append(area);
+  return area;
+}
+document.getElementById("pdfButton").addEventListener("click", async () => {
+  select(null);
+  notify("Di jendela cetak, pilih \"Simpan sebagai PDF\".");
+  const area = buildPrintArea();
+  await Promise.all([...area.querySelectorAll("img")].map(img => img.decode().catch(() => {})));
+  const oldTitle = document.title;
+  document.title = document.getElementById("bookTitle").textContent.trim() || "novelku";
+  window.print();
+  document.title = oldTitle;
+});
+addEventListener("afterprint", () => document.getElementById("printArea")?.remove());
 
 loadBook();
 initFlip();
